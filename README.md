@@ -63,7 +63,6 @@ openrung2vless -file relays.json
 4. 校验签名信封：`channel == "api"`、`limit` 回显、`not_after` 新鲜度（5 分钟时钟容差）
 5. 过滤出可用的 VLESS+Reality 节点后渲染为 Clash.Meta YAML 写入桌面
 
-任何一步失败都会以错误弹窗告知，不会写出未经验证的配置。
 
 ## 从源码构建
 
