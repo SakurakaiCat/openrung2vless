@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install MinGW-w64
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build openrung2vless
+        run: |
+          GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/openrung2vless-linux-amd64 .
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/openrung2vless-windows-amd64.exe .
+          GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/openrung2vless-darwin-arm64 .
+
+      - name: Build clash-saver
+        run: |
+          x86_64-w64-mingw32-g++ -std=c++17 -O2 -s -mwindows -municode \
+              -static -static-libgcc -static-libstdc++ \
+              -o dist/clash-saver.exe clash-saver/clash-saver.cpp \
+              clash-saver/ed25519/fe.c clash-saver/ed25519/ge.c \
+              clash-saver/ed25519/sc.c clash-saver/ed25519/sha512.c \
+              clash-saver/ed25519/verify.c \
+              -lole32 -lshell32 -luuid -lwinhttp -lcrypt32
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          gh release create "${GITHUB_REF_NAME}" dist/*
+          --title "${GITHUB_REF_NAME}" --generate-notes
