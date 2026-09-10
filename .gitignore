@@ -1,5 +1,6 @@
-# build artifact
+# build artifacts
 /openrung2vless
+/dist/
 
 # clash-saver test harness (not part of the product)
 clash-saver/clash-saver-test*
