@@ -976,6 +976,22 @@ int RunGui() {
             error = "无法定位桌面目录。";
         } else {
             std::wstring target = desktop + L"\\clash.yaml";
+            // A config already on the desktop belongs to the user: replacing
+            // it needs an explicit yes, not a silent overwrite.
+            if ((GetFileAttributesW(target.c_str()) & FILE_ATTRIBUTE_DIRECTORY)
+                    == 0 &&
+                MessageBoxW(nullptr,
+                            (L"桌面已存在 " + target.substr(target.find_last_of(
+                                                   L'\\') + 1) +
+                             L"，是否替换？")
+                                .c_str(),
+                            L"clash-saver",
+                            MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+                MessageBoxW(nullptr, L"已取消，现有文件未修改。", L"clash-saver",
+                            MB_ICONINFORMATION);
+                CoUninitialize();
+                return 0;
+            }
             if (WriteFileBytes(target, yaml.data(), yaml.size())) {
                 MessageBoxW(nullptr,
                             (L"已保存新的配置文件到桌面：\n" + target).c_str(),
